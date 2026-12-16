@@ -11,7 +11,8 @@ services:
       - DATABASE_NAME=synthetic_logs_db
       - OLLAMA_BASE_URL=http://host.docker.internal:11434
     depends_on:
-      - mongodb
+      mongodb:
+        condition: service_healthy
     volumes:
       - ./data:/app/data
     restart: unless-stopped
@@ -31,8 +32,13 @@ services:
   mongodb:
     image: mongo:7.0
     container_name: synthosec-mongodb
-    ports:
-      - "27017:27017"
+    # MongoDB is reachable by the backend over the Compose network only.
+    healthcheck:
+      test: ["CMD", "mongosh", "--host", "127.0.0.1", "--quiet", "--eval", "quit(db.adminCommand({ ping: 1 }).ok === 1 ? 0 : 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
     volumes:
       - mongo-data:/data/db
     restart: unless-stopped
