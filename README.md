@@ -144,7 +144,17 @@ docker compose up --build
 ```
 - Frontend UI: `http://localhost` or `http://localhost:3000`
 - FastAPI Backend: `http://localhost:8000`
-- MongoDB: `localhost:27017`
+- MongoDB: `mongodb://mongodb:27017` (internal Docker network only; no host port is published)
+
+Docker Compose waits for MongoDB's native readiness check before starting the backend. To verify database connectivity, use the MongoDB shell rather than opening the database port in a browser:
+
+```bash
+docker compose exec mongodb mongosh --quiet --eval 'db.adminCommand({ ping: 1 })'
+```
+
+Check the backend's health at `http://localhost:8000/health` and confirm that `database` is `mongodb`. Existing MongoDB datasets are preserved in the `mongo-data` named volume; do not use `docker compose down -v` unless you intend to delete that data.
+
+For non-Docker local development, use a separately running MongoDB instance and configure `MONGODB_URL` as needed.
 
 ---
 
